@@ -1,36 +1,123 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<div align="center">
+  <img src="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/zap.svg" width="80" height="80" alt="StreamTip Logo">
+  
+  <h1 align="center">StreamTip India</h1>
+  
+  <p align="center">
+    <strong>Monetize your stream without limits.</strong><br/>
+    India's ultimate live-streaming tipping platform, powered by instant UPI payments and real-time OBS alerts.
+  </p>
 
-## Getting Started
+  <p align="center">
+    <a href="#features">Features</a> •
+    <a href="#tech-stack">Tech Stack</a> •
+    <a href="#getting-started">Getting Started</a> •
+    <a href="#architecture">Architecture</a>
+  </p>
+  
+  <p align="center">
+    <img src="https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/Prisma-3982CE?style=for-the-badge&logo=Prisma&logoColor=white" alt="Prisma" />
+    <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
+    <img src="https://img.shields.io/badge/Razorpay-02042B?style=for-the-badge&logo=razorpay&logoColor=white" alt="Razorpay" />
+  </p>
+</div>
 
-First, run the development server:
+---
 
+## ⚡ Features
+
+- **🚀 UPI & Local Payments:** Integrated with Razorpay to accept tips via GPay, PhonePe, Paytm, and all major Indian payment methods.
+- **🟢 Real-Time OBS Alerts:** Built with Supabase Realtime / WebSockets. Animations pop up on the streamer's OBS exactly when the payment is captured.
+- **💸 Marketplace Model:** Automated split payments via Razorpay Route. Platform deducts a 5% fee and routes 95% directly to the streamer's linked bank account.
+- **🎨 Glassmorphism UI:** A sleek, fully-customized dark mode interface built with Tailwind CSS, tailored for the gaming/streaming community.
+- **🔐 Secure Webhooks:** Robust HMAC-SHA256 signature verification to prevent fraudulent tips.
+
+---
+
+## 💻 Tech Stack
+
+### Frontend & API
+- **[Next.js 14](https://nextjs.org/)** (App Router)
+- **[Tailwind CSS](https://tailwindcss.com/)** for styling and animations
+- **[Lucide React](https://lucide.dev/)** for scalable icons
+
+### Backend & Database
+- **[Prisma ORM](https://www.prisma.io/)** for type-safe database queries
+- **[PostgreSQL](https://www.postgresql.org/)** (Hosted via Supabase)
+- **[NextAuth.js](https://next-auth.js.org/)** for secure streamer authentication (Google Provider)
+
+### Integrations
+- **[Razorpay API](https://razorpay.com/)** for Payments & Webhooks
+- **[Supabase Realtime](https://supabase.com/docs/guides/realtime)** for WebSocket streaming of tip events to the OBS client
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the repository
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/yourusername/streamtip-india.git
+cd streamtip-india/streamtip
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Install dependencies
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Environment Variables
+Create a `.env` file in the root folder and add the following keys:
+```env
+# Database (PostgreSQL via Supabase)
+DATABASE_URL="postgres://your_supabase_db_url"
+NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="your_anon_key"
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Razorpay (Test Environment)
+RAZORPAY_KEY_ID="rzp_test_yourkey"
+RAZORPAY_KEY_SECRET="your_razorpay_secret"
+RAZORPAY_WEBHOOK_SECRET="your_webhook_secret"
 
-## Learn More
+# NextAuth
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="random_super_secret_string"
+GOOGLE_CLIENT_ID="your_google_client_id"
+GOOGLE_CLIENT_SECRET="your_google_client_secret"
+```
 
-To learn more about Next.js, take a look at the following resources:
+### 4. Setup Database
+Generate the Prisma client and push the schema to your database.
+```bash
+npx prisma generate
+npx prisma db push
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 5. Run the standard development server
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 🏗 System Architecture (Payment Flow)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+<details>
+<summary>Click to view the end-to-end tip flow</summary>
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. ** Viewer initializes Tip:** Viewer visits `/@streamerName` and fills out the amount and message.
+2. ** Order Creation:** The React client calls `POST /api/tips`. The server creates a unique `order_id` via Razorpay API.
+3. ** Transaction:** Viewer pays via UPI using the embedded Razorpay Checkout interface.
+4. ** Webhook Triggered:** Razorpay successfully captures the payment and POSTs to `/api/webhooks/razorpay` with a secure payload.
+5. ** DB Update:** Next.js server validates the HMAC signature, updates the `Tip` status to `CAPTURED` in PostgreSQL.
+6. ** Real-time Broadcast:** Supabase detects the `UPDATE` on the `Tip` table and pushes the event over WebSockets to the connected OBS browser source `/alert/[streamerId]`.
+7. ** Alert Animated:** The OBS alert instantly bounces onto the screen!
+</details>
+
+---
+
+<div align="center">
+  <p>Built with ❤️ for Indian Streamers</p>
+</div>

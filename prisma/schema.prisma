@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?  @db.Text
+  access_token       String?  @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?  @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?   // Overlaps with avatar_url in PRD
+  
+  // StreamTip specific fields
+  username      String?   @unique
+  bio           String?   @db.Text
+  
+  // Razorpay Account ID (Marketplace model - Route Linked Account)
+  razorpayAccountId String? 
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  tipsReceived  Tip[]
+  alertSettings AlertSetting?
+  payouts       Payout[]
+  goals         Goal[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Tip {
+  id                  String   @id @default(cuid())
+  streamerId          String
+  tipperName          String
+  message             String?  @db.Text
+  amountPaise         Int
+  platformFeePaise    Int
+  
+  razorpayPaymentId   String?  @unique
+  razorpayOrderId     String   @unique
+  status              TipStatus @default(PENDING)
+  
+  createdAt           DateTime @default(now())
+  
+  streamer            User     @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+}
+
+enum TipStatus {
+  PENDING
+  CAPTURED
+  FAILED
+}
+
+model AlertSetting {
+  id                 String   @id @default(cuid())
+  streamerId         String   @unique
+  
+  durationMs         Int      @default(5000)
+  animation          String   @default("bounce")
+  fontColor          String   @default("#ffffff")
+  backgroundColor    String   @default("#10b981") // theme green
+  soundUrl           String?
+  
+  ttsEnabled         Boolean  @default(false)
+  ttsLanguage        String   @default("en-IN")
+  minAmountPaise     Int      @default(0)
+  
+  streamer           User     @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+}
+
+model Payout {
+  id                 String   @id @default(cuid())
+  streamerId         String
+  amountPaise        Int
+  razorpayPayoutId   String?  @unique
+  status             PayoutStatus @default(PROCESSING)
+  
+  createdAt          DateTime @default(now())
+  
+  streamer           User     @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+}
+
+enum PayoutStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Goal {
+  id                 String   @id @default(cuid())
+  streamerId         String
+  title              String
+  targetAmountPaise  Int
+  currentAmountPaise Int      @default(0)
+  isActive           Boolean  @default(true)
+  
+  createdAt          DateTime @default(now())
+  
+  streamer           User     @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+}
